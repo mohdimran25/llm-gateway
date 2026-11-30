@@ -1,3 +1,29 @@
 spring:
   application:
     name: llm-gateway
+  threads:
+    virtual:
+      enabled: true
+      
+server:
+  port: 8080
+  shutdown: graceful
+  
+gateway:
+  providers:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      connect-timeout: 2s
+      request-timeout: 120s
+      
+management:
+  endpoints:
+    web:
+      exposure:
+        inlcude: health
+        
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
