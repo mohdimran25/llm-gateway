@@ -1,7 +1,8 @@
 package com.llmgateway.llm_gateway.provider.ollama;
 
 import java.net.http.HttpClient;
-
+import java.net.http.HttpConnectTimeoutException;
+import java.net.http.HttpTimeoutException;
 import java.util.Locale;
 
 import org.slf4j.Logger;
@@ -105,9 +106,15 @@ public class OllamaProvider implements LlmProvider {
 		}
 		if(error instanceof ResourceAccessException) {
 			Throwable cause = error.getCause();
-//			if(cause instanceof)
+			if(cause instanceof HttpTimeoutException && !(cause instanceof HttpConnectTimeoutException)) {
+				log.warn("Ollama timed out after {} for model={}", properties.requestTimeout(), model);
+				return new ProviderException(NAME, Kind.TIMEOUT, null, "Provider did not respond within " + properties.requestTimeout(), error);
+			}
+			log.warn("Could not reach Ollama at {}: {}", properties.baseUrl(), error.getMessage());
+			return new ProviderException(NAME, Kind.UNAVAILABLE, null, "Provider is unreachable", error);
 		}
-		return new ProviderException(model, null, null, model, error);
+		log.warn("Unexpected Error calling Ollama for model={}", model,error);
+		return new ProviderException(NAME, Kind.UPSTREAM_ERROR, null, "Provider returned a unstable response", error);
 	}
 	
 	
